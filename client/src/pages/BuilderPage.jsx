@@ -19,11 +19,7 @@ const BuilderPage = () => {
   const [leftTab, setLeftTab] = useState("chat")
   const [publishing, setPublishing] = useState(false)
   const [publishUrl, setPublishUrl] = useState(null)
-  const { activeProject, loadingActiveProject, activeFile, showCode, setActiveFile, setShowCode, loadProject, logout,chatLoading } = useAppContext()
-
-  const handleChat = ()=>{
-
-  }
+  const { activeProject, loadingActiveProject, activeFile, showCode, setActiveFile, setShowCode, loadProject, logout, chatLoading, handleChat, cancelChat, updateProjectFiles, flushProjectFileSave } = useAppContext()
   
 
   useEffect(() => {
@@ -67,9 +63,21 @@ const BuilderPage = () => {
     exportProjectZip(activeProject)
   }
 
-  const handleOpenPreview = () => {
+  const handleOpenPreview = async () => {
     if (!id) return
-    window.open(`/preview/${id}`, "_blank")
+    const previewWindow = window.open('about:blank', '_blank')
+    if (!previewWindow) {
+      toast.error('Allow pop-ups to open the preview')
+      return
+    }
+
+    try {
+      await flushProjectFileSave()
+      previewWindow.location.href = `/preview/${id}`
+    } catch (error) {
+      console.error('Failed to save project before opening preview:', error)
+      previewWindow.close()
+    }
   }
 
   if (loadingActiveProject || !activeProject) {
@@ -118,7 +126,7 @@ const BuilderPage = () => {
             {/*Sidebar Content*/} 
             <div className="flex-1 overflow-hidden">
               {
-                leftTab==='chat'?( <ChatPanel message={activeProject.messages} onSend={handleChat} loading={chatLoading}/>):(<FileExplorer files={activeProject.files} activeFile={activeFile} onFileSelect={(path)=>{
+                leftTab==='chat'?( <ChatPanel message={activeProject.messages} onSend={handleChat} onCancel={cancelChat} loading={chatLoading}/>):(<FileExplorer files={activeProject.files} activeFile={activeFile} onFileSelect={(path)=>{
                   setActiveFile(path);
                   setShowCode(true)
                 }}/>)
@@ -129,7 +137,12 @@ const BuilderPage = () => {
           {activeProject.status === "pending" || activeProject.status === "generating" || activeProject.status === "failed" ? (
             <AgentProgressDashboard project={activeProject}/>
           ) : (
-            <PreviewPanel project={activeProject} activeFile={activeFile} showCode={showCode} />
+            <PreviewPanel
+              project={activeProject}
+              activeFile={activeFile}
+              showCode={showCode}
+              onFilesChange={updateProjectFiles}
+            />
           )}
 
         </div>

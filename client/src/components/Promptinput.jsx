@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowRightIcon, CloudUploadIcon, Loader2Icon, MicIcon } from 'lucide-react'
+import { ArrowRightIcon, CloudUploadIcon, Loader2Icon, MicIcon, SquareIcon } from 'lucide-react'
 
-const PromptInput = ({ onSubmit, loading = false, placeholder = 'Describe the website you want to build...', large = false, autoFocus = false, variant = 'default' }) => {
+const PromptInput = ({ onSubmit, onCancel, loading = false, placeholder = 'Describe the website you want to build...', large = false, autoFocus = false, variant = 'default' }) => {
     const [value, setValue] = useState('')
     const textareaRef = useRef(null)
 
@@ -21,7 +21,7 @@ const PromptInput = ({ onSubmit, loading = false, placeholder = 'Describe the we
 
     const handleKeyDown = (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault()
+            handleSubmit(e)
         }
     }
 
@@ -48,11 +48,14 @@ const PromptInput = ({ onSubmit, loading = false, placeholder = 'Describe the we
                             <MicIcon size={18} />
                         </button>
                         <button
-                            type='submit'
-                            disabled={!value.trim() || loading}
+                            type={loading ? 'button' : 'submit'}
+                            onClick={loading ? onCancel : undefined}
+                            disabled={loading ? !onCancel : !value.trim()}
+                            aria-label={loading ? 'Stop request' : 'Send message'}
+                            title={loading ? 'Stop request' : 'Send message'}
                             className="flex items-center justify-center p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 cursor-pointer"
                         >
-                            {loading ? <Loader2Icon size={18} className="animate-spin" /> : <ArrowRightIcon size={18} />}
+                            {loading ? (onCancel ? <SquareIcon size={14} fill="currentColor" /> : <Loader2Icon size={18} className="animate-spin" />) : <ArrowRightIcon size={18} />}
                         </button>
                     </div>
                 </div>
@@ -73,12 +76,14 @@ const PromptInput = ({ onSubmit, loading = false, placeholder = 'Describe the we
                 className={`flex-1 bg-transparent border-none outline-none resize-none text-zinc-900 placeholder:text-zinc-400 ${large ? 'text-base' : 'text-sm'}`}
             />
             <button
-                onClick={() => handleSubmit()}
-                disabled={!value.trim() || loading}
+                onClick={loading && onCancel ? onCancel : () => handleSubmit()}
+                disabled={loading ? !onCancel : !value.trim()}
+                aria-label={loading ? 'Stop request' : 'Send message'}
+                title={loading ? 'Stop request' : 'Send message'}
                 className='inline-flex items-center justify-center bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-40 cursor-pointer rounded-full shrink-0'
                 style={{ width: large ? 36 : 24, height: large ? 36 : 24 }}
             >
-                {loading ? <Loader2Icon size={large ? 20 : 15} className="animate-spin" /> : <ArrowRightIcon size={large ? 20 : 15} />}
+                {loading ? (onCancel ? <SquareIcon size={large ? 14 : 11} fill="currentColor" /> : <Loader2Icon size={large ? 20 : 15} className="animate-spin" />) : <ArrowRightIcon size={large ? 20 : 15} />}
             </button>
         </div>
     )

@@ -12,26 +12,23 @@ import SandpackErrorMonitor from './SandpackErrorMonitor'
 function SandpackFileWatcher({ onLiveFilesChange }) {
   const { sandpack } = useSandpack()
   const { files } = sandpack
-  const previousFilesRef = useRef(files)
-
-  useEffect(() => {
-    previousFilesRef.current = files
-  }, [files])
+  const previousFilesRef = useRef(null)
 
   useEffect(() => {
     if (!files) return
 
     const updatedFiles = {}
-    let hasChanges = false
     const previousFiles = previousFilesRef.current || {}
 
     for (const [path, fileObj] of Object.entries(files)) {
-      const fileCode = fileObj.code
-      updatedFiles[path] = fileCode
-      if (previousFiles[path]?.code !== fileCode) {
-        hasChanges = true
-      }
+      updatedFiles[path] = fileObj.code
     }
+
+    const hasChanges = previousFilesRef.current !== null && (
+      Object.keys(previousFiles).length !== Object.keys(files).length ||
+      Object.entries(files).some(([path, fileObj]) => previousFiles[path]?.code !== fileObj.code)
+    )
+    previousFilesRef.current = files
 
     if (hasChanges) {
       onLiveFilesChange(updatedFiles)
@@ -41,7 +38,7 @@ function SandpackFileWatcher({ onLiveFilesChange }) {
   return null
 }
 
-const PreviewPanel = ({ project, activeFile, showCode }) => {
+const PreviewPanel = ({ project, activeFile, showCode, onFilesChange }) => {
   const [showErrorOverlay, setShowErrorOverlay] = useState(true)
   const [liveFiles, setLiveFiles] = useState(project?.files || {})
   const [prevProjectKey, setPrevProjectKey] = useState(
@@ -59,16 +56,12 @@ const PreviewPanel = ({ project, activeFile, showCode }) => {
   }, [project, prevProjectKey])
 
   const handleLiveFilesChange = (newFiles) => {
-    setLiveFiles((prev) => {
-      let changed = false
-      for (const [p, code] of Object.entries(newFiles)) {
-        if (prev[p] !== code) {
-          changed = true
-          break
-        }
-      }
-      return changed ? newFiles : prev
-    })
+    const changed = Object.keys(liveFiles).length !== Object.keys(newFiles).length ||
+      Object.entries(newFiles).some(([path, code]) => liveFiles[path] !== code)
+    if (!changed) return
+
+    setLiveFiles(newFiles)
+    onFilesChange(newFiles)
   }
 
   const sandpackFiles = useMemo(() => {
@@ -129,7 +122,10 @@ const PreviewPanel = ({ project, activeFile, showCode }) => {
           },
         }}
       >
-        <SandpackFileWatcher onLiveFilesChange={handleLiveFilesChange} />
+        <SandpackFileWatcher
+          key={`${project._id}-${project.version}`}
+          onLiveFilesChange={handleLiveFilesChange}
+        />
         <SandpackErrorMonitor onErrorChange={setShowErrorOverlay} />
         <SandpackLayout
           style={{
