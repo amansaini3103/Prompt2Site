@@ -2,7 +2,7 @@ import React, { useRef, useEffect } from 'react'
 import { UserIcon, BotMessageSquareIcon, BotIcon } from 'lucide-react'
 import PromptInput from './Promptinput'
 
-const ChatPanel = ({ message, onSend, loading }) => {
+const ChatPanel = ({ message, onSend, onCancel, loading }) => {
     const bottomRef = useRef(null)
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: "auto" })
@@ -66,7 +66,7 @@ const ChatPanel = ({ message, onSend, loading }) => {
             <div ref={bottomRef}/>
         </div>
         <div className="p-3 border-t border-zinc-200">
-            <PromptInput onSubmit={onSend} loading={loading} placeholder='Ask AI to modify...' autoFocus />
+            <PromptInput onSubmit={onSend} onCancel={onCancel} loading={loading} placeholder='Ask AI to modify...' autoFocus />
         </div>
     </div>
   )
